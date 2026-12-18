@@ -83,7 +83,7 @@ class Prefs private constructor(private val ctx: Context) {
 
     val barStyle: Flow<BarStyle> = flow(K.barStyle, BarStyle.AUTO.name)
         .map { runCatching { BarStyle.valueOf(it) }.getOrDefault(BarStyle.AUTO) }
-    val barOpaque = flow(K.barOpaque, true)
+    val barOpaque = flow(K.barOpaque, false)
     suspend fun setBarStyle(v: BarStyle) = put(K.barStyle, v.name)
     suspend fun setBarOpaque(v: Boolean) = put(K.barOpaque, v)
 
