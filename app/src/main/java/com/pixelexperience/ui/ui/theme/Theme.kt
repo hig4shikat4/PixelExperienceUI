@@ -2,9 +2,7 @@ package com.pixelexperience.ui.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -12,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-/** Cantos bem arredondados, como no Material 3 Expressive / Pixel. */
+/** Cantos arredondados inspirados no Material 3 Expressive / Pixel. */
 val PixelShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(14.dp),
@@ -22,21 +20,24 @@ val PixelShapes = Shapes(
 )
 
 /**
- * Tema do app: cores dinâmicas (Material You, o minSdk 31 garante suporte),
- * claro/escuro automático, formas arredondadas e movimento "expressive" (springs).
+ * Tema do app com cores dinâmicas, modo claro/escuro automático,
+ * formas arredondadas e tipografia personalizada.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PixelTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colorScheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val colorScheme = if (darkTheme) {
+        dynamicDarkColorScheme(context)
+    } else {
+        dynamicLightColorScheme(context)
+    }
 
-    MaterialExpressiveTheme(
+    // MaterialTheme é a API pública disponível na versão Material 3 do projeto.
+    MaterialTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
         shapes = PixelShapes,
         typography = PixelTypography,
         content = content,
