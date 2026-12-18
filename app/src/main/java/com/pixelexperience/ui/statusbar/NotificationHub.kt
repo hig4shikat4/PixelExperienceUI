@@ -92,16 +92,12 @@ class PixelNotificationListener : NotificationListenerService() {
 
     private val mediaCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) {
-            activeSessions.firstOrNull { it.sessionToken == controllerToken() }
-                ?.let(NotificationHub::updateMedia)
+            registeredController?.let(NotificationHub::updateMedia)
         }
 
         override fun onPlaybackStateChanged(state: PlaybackState?) {
-            activeSessions.firstOrNull { it.sessionToken == controllerToken() }
-                ?.let(NotificationHub::updateMedia)
+            registeredController?.let(NotificationHub::updateMedia)
         }
-
-        private fun controllerToken() = registeredController?.sessionToken
     }
 
     private var registeredController: MediaController? = null
