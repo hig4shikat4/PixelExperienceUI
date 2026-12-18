@@ -66,7 +66,7 @@ class StatusBarService : Service() {
             val status by monitor.status.collectAsState()
             val notifications by NotificationHub.items.collectAsState()
             val style by prefs.barStyle.collectAsState(initial = BarStyle.AUTO)
-            val opaque by prefs.barOpaque.collectAsState(initial = true)
+            val opaque by prefs.barOpaque.collectAsState(initial = false)
             PixelTheme {
                 PixelStatusBar(
                     status = status,
