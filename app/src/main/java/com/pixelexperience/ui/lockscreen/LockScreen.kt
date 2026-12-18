@@ -1,5 +1,6 @@
 package com.pixelexperience.ui.lockscreen
 
+import android.app.WallpaperManager
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -103,13 +106,19 @@ fun LockScreen(
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // Lê o papel de parede do próprio Android; a tela deixa de usar o fundo Aurora fictício.
+    val wallpaperBitmap = remember(context) {
+        runCatching {
+            WallpaperManager.getInstance(context).drawable?.toBitmap()?.asImageBitmap()
+        }.getOrNull()
+    }
     val offsetY = remember { Animatable(0f) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val heightPx = constraints.maxHeight.toFloat()
         val progress = (abs(offsetY.value) / (heightPx * 0.5f)).coerceIn(0f, 1f)
 
-        AuroraBackground(Modifier.fillMaxSize(), lockTheme)
+        WallpaperBackground(wallpaperBitmap, Modifier.fillMaxSize(), lockTheme)
 
         // Conteúdo acompanha o dedo e desaparece suavemente.
         Box(
@@ -181,48 +190,42 @@ fun LockScreen(
     }
 }
 
-/** Fundo com "blobs" de cor dinâmica (Material You) que derivam lentamente. */
+/** Fundo baseado no wallpaper real definido no Android, com scrim leve para legibilidade. */
 @Composable
-private fun AuroraBackground(modifier: Modifier = Modifier, theme: LockTheme) {
-    val base = MaterialTheme.colorScheme
-    val c = when (theme) {
-        LockTheme.DYNAMIC -> base
-        LockTheme.LIGHT -> base.copy(surface = Color(0xFFF4F0F8), surfaceContainerLow = Color(0xFFF4F0F8),
-            primaryContainer = Color(0xFFD8E4FF), tertiaryContainer = Color(0xFFEADCF8))
-        LockTheme.DARK -> base.copy(surface = Color(0xFF171923), surfaceContainerLow = Color(0xFF171923),
-            primaryContainer = Color(0xFF34445F), tertiaryContainer = Color(0xFF493B58))
-        LockTheme.AMOLED -> base.copy(surface = Color.Black, surfaceContainerLow = Color.Black,
-            primaryContainer = Color(0xFF15233A), tertiaryContainer = Color(0xFF30213B))
+private fun WallpaperBackground(
+    wallpaper: androidx.compose.ui.graphics.ImageBitmap?,
+    modifier: Modifier = Modifier,
+    theme: LockTheme,
+) {
+    val fallback = when (theme) {
+        LockTheme.LIGHT -> Color(0xFF777681)
+        LockTheme.DYNAMIC -> MaterialTheme.colorScheme.surface
+        LockTheme.DARK -> Color(0xFF171923)
+        LockTheme.AMOLED -> Color.Black
     }
-    val t = rememberInfiniteTransition(label = "aurora")
-    val a by t.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse), label = "a",
-    )
-    val b by t.animateFloat(
-        1f, 0f,
-        infiniteRepeatable(tween(19_000, easing = LinearEasing), RepeatMode.Reverse), label = "b",
-    )
-    Box(
-        modifier
-            .background(Brush.verticalGradient(listOf(c.surfaceContainerLow, c.surface)))
-            .drawBehind {
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(c.primaryContainer.copy(alpha = 0.85f), Color.Transparent),
-                        center = Offset(size.width * (0.2f + 0.5f * a), size.height * (0.15f + 0.2f * b)),
-                        radius = size.width * 0.95f,
+    Box(modifier.background(fallback)) {
+        if (wallpaper != null) {
+            Image(
+                bitmap = wallpaper,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // Escurecimento discreto inspirado na lockscreen Pixel: preserva a imagem e
+        // mantém relógio, notificações e atalhos legíveis sobre wallpapers variados.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.12f),
+                        0.48f to Color.Black.copy(alpha = 0.08f),
+                        1f to Color.Black.copy(alpha = 0.34f),
                     )
                 )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(c.tertiaryContainer.copy(alpha = 0.75f), Color.Transparent),
-                        center = Offset(size.width * (0.9f - 0.5f * b), size.height * (0.75f - 0.2f * a)),
-                        radius = size.width * 1.05f,
-                    )
-                )
-            }
-    )
+        )
+    }
 }
 
 @Composable
@@ -231,10 +234,7 @@ private fun PixelClock(style: ClockStyle, modifier: Modifier = Modifier) {
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     val hours = now.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh", Locale.getDefault()))
     val minutes = now.format(DateTimeFormatter.ofPattern("mm", Locale.getDefault()))
-    val textColor = when (style) {
-        ClockStyle.BOLD -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primary
-    }
+    val textColor = Color.White
 
     when (style) {
         ClockStyle.STACKED -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -316,9 +316,9 @@ private fun DateAndWeather(weather: Weather?, unit: TempUnit, showDate: Boolean,
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showDate) Text(date, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (showDate) Text(date, style = MaterialTheme.typography.titleMedium, color = Color.White)
         if (showDate && showWeather && weather != null) {
-            Text("  ·  ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("  ·  ", color = Color.White.copy(alpha = 0.82f))
             Text(weather.glyph, fontSize = 18.sp)
             Text(
                 " ${weather.temperature(unit)}$suffix",
@@ -336,13 +336,13 @@ private fun DateAndWeather(weather: Weather?, unit: TempUnit, showDate: Boolean,
 private fun NotificationIcons(items: List<NotificationHub.Item>, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
         items.forEach { item ->
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.20f)) {
                 val bmp = item.icon
                 if (bmp != null) {
                     Image(
                         bitmap = bmp.asImageBitmap(),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSecondaryContainer),
+                        colorFilter = ColorFilter.tint(Color.White),
                         modifier = Modifier.padding(7.dp).size(18.dp),
                     )
                 } else {
@@ -357,7 +357,7 @@ private fun NotificationIcons(items: List<NotificationHub.Item>, modifier: Modif
 private fun ShortcutButton(app: ShortcutApp?, onClick: (ShortcutApp) -> Unit) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = Color.White.copy(alpha = 0.20f),
         modifier = Modifier
             .size(60.dp)
             .clip(CircleShape)
@@ -388,13 +388,13 @@ private fun SwipeHint(onUnlock: () -> Unit) {
         Icon(
             Icons.Rounded.KeyboardArrowUp,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = Color.White.copy(alpha = 0.9f),
             modifier = Modifier.graphicsLayer { translationY = bounce },
         )
         Text(
             "Deslize para cima",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color.White.copy(alpha = 0.9f),
         )
     }
 }
