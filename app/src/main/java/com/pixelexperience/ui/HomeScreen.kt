@@ -62,6 +62,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.pixelexperience.ui.common.Perm
 import com.pixelexperience.ui.data.BarStyle
+import com.pixelexperience.ui.data.ClockStyle
+import com.pixelexperience.ui.data.LockTheme
 import com.pixelexperience.ui.data.PanelSide
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.lockscreen.LockScreenActivity
@@ -81,6 +83,10 @@ fun HomeScreen(vm: HomeViewModel) {
     val startPkg by vm.shortcutStart.collectAsState()
     val endPkg by vm.shortcutEnd.collectAsState()
     val unit by vm.tempUnit.collectAsState()
+    val clockStyle by vm.clockStyle.collectAsState()
+    val lockTheme by vm.lockTheme.collectAsState()
+    val showDate by vm.showDate.collectAsState()
+    val showWeather by vm.showWeather.collectAsState()
     val barStyle by vm.barStyle.collectAsState()
     val barOpaque by vm.barOpaque.collectAsState()
     val side by vm.panelSide.collectAsState()
@@ -177,6 +183,40 @@ fun HomeScreen(vm: HomeViewModel) {
                 ) {
                     ShortcutRow("Atalho esquerdo", startApp) { picking = Slot.START }
                     ShortcutRow("Atalho direito", endApp) { picking = Slot.END }
+
+                    Text("Personalizar relógio", style = MaterialTheme.typography.titleMedium)
+                    Text("Estilo", style = MaterialTheme.typography.labelLarge)
+                    Choice(
+                        options = listOf(
+                            ClockStyle.STACKED to "Empilhado",
+                            ClockStyle.DIGITAL to "Digital",
+                            ClockStyle.ANALOG to "Analógico",
+                            ClockStyle.BOLD to "Bold",
+                        ),
+                        selected = clockStyle,
+                        onSelect = vm::setClockStyle,
+                    )
+                    Text("Tema da tela", style = MaterialTheme.typography.labelLarge)
+                    Choice(
+                        options = listOf(
+                            LockTheme.DYNAMIC to "Dinâmico",
+                            LockTheme.LIGHT to "Claro",
+                            LockTheme.DARK to "Escuro",
+                            LockTheme.AMOLED to "AMOLED",
+                        ),
+                        selected = lockTheme,
+                        onSelect = vm::setLockTheme,
+                    )
+                    ListItem(
+                        headlineContent = { Text("Mostrar data") },
+                        trailingContent = { Switch(checked = showDate, onCheckedChange = vm::setShowDate) },
+                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    )
+                    ListItem(
+                        headlineContent = { Text("Mostrar clima") },
+                        trailingContent = { Switch(checked = showWeather, onCheckedChange = vm::setShowWeather) },
+                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    )
                     Text("Unidade de temperatura", style = MaterialTheme.typography.labelLarge)
                     Choice(
                         options = listOf(TempUnit.CELSIUS to "°C", TempUnit.FAHRENHEIT to "°F"),
