@@ -89,5 +89,5 @@ class Prefs private constructor(private val ctx: Context) {
 
     val panelSide: Flow<PanelSide> = flow(K.panelSide, PanelSide.RIGHT.name)
         .map { runCatching { PanelSide.valueOf(it) }.getOrDefault(PanelSide.RIGHT) }
-    suspend fun setPanelSide(v: PanelSide) = put(K.panelSide, v)
+    suspend fun setPanelSide(v: PanelSide) = put(K.panelSide, v.name)
 }
