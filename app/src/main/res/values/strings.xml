@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pixel Experience UI</string>
+    <string name="accessibility_service_label">Pixel Experience — Painel de volume</string>
+    <string name="accessibility_service_description">Usado somente para interceptar as teclas físicas de volume e exibir o painel de volume Pixel. O serviço não lê o conteúdo da tela nem coleta dados.</string>
+    <string name="channel_services">Serviços do Pixel Experience</string>
+    <string name="fgs_lock_title">Tela de bloqueio Pixel ativa</string>
+    <string name="fgs_status_title">Barra de status Pixel ativa</string>
+    <string name="fgs_text">Toque para abrir as configurações</string>
+</resources>
