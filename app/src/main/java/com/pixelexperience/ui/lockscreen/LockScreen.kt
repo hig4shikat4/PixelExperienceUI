@@ -178,7 +178,7 @@ fun LockScreen(
                     )
                 }
 
-                if (hasNotifications) {
+                if (hasNotifications || media != null) {
                     // Com notificações: relógio compacto no alto e alinhado à esquerda.
                     Column(
                         Modifier
