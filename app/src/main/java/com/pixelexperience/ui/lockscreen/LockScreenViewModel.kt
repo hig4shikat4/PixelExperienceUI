@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixelexperience.ui.data.Prefs
+import com.pixelexperience.ui.data.ClockStyle
+import com.pixelexperience.ui.data.LockTheme
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.statusbar.DeviceStatusMonitor
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,14 @@ class LockScreenViewModel(app: Application) : AndroidViewModel(app) {
 
     val tempUnit: StateFlow<TempUnit> = prefs.tempUnit
         .stateIn(viewModelScope, SharingStarted.Eagerly, TempUnit.CELSIUS)
+    val clockStyle: StateFlow<ClockStyle> = prefs.clockStyle
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ClockStyle.STACKED)
+    val lockTheme: StateFlow<LockTheme> = prefs.lockTheme
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LockTheme.DYNAMIC)
+    val showDate: StateFlow<Boolean> = prefs.showDate
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val showWeather: StateFlow<Boolean> = prefs.showWeather
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     /** Par (esquerdo, direito) com ícones já carregados. */
     val shortcuts: StateFlow<Pair<ShortcutApp?, ShortcutApp?>> =

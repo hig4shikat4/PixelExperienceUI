@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -41,6 +44,12 @@ class LockScreenActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
+
+        // Pede ao Android para compor o wallpaper real atrás desta janela.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window.decorView.setBackgroundColor(Color.TRANSPARENT)
+
         enableEdgeToEdge()
 
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -68,6 +77,10 @@ class LockScreenActivity : ComponentActivity() {
                 val notifications by NotificationHub.items.collectAsState()
                 val weather by viewModel.weather.collectAsState()
                 val unit by viewModel.tempUnit.collectAsState()
+                val clockStyle by viewModel.clockStyle.collectAsState()
+                val lockTheme by viewModel.lockTheme.collectAsState()
+                val showDate by viewModel.showDate.collectAsState()
+                val showWeather by viewModel.showWeather.collectAsState()
                 val shortcuts by viewModel.shortcuts.collectAsState()
 
                 LockScreen(
@@ -75,6 +88,10 @@ class LockScreenActivity : ComponentActivity() {
                     notifications = notifications,
                     weather = weather,
                     unit = unit,
+                    clockStyle = clockStyle,
+                    lockTheme = lockTheme,
+                    showDate = showDate,
+                    showWeather = showWeather,
                     startShortcut = shortcuts.first,
                     endShortcut = shortcuts.second,
                     onUnlock = { unlock(null) },
