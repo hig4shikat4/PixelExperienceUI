@@ -2,18 +2,21 @@
 
 App Android (Kotlin + Jetpack Compose + Material 3 Expressive) que reproduz a experiência de interface do Google Pixel / Android 16, com funcionalidades reais.
 
-- **minSdk 31** (cores dinâmicas Material You) · **targetSdk/compileSdk 36**
+- **minSdk 31** (cores dinâmicas Material You) · **targetSdk 36** · **compileSdk 37**
+- Permissões de Bluetooth e ajuste de áudio declaradas; o acesso Bluetooth é solicitado em tempo de execução.
+- Toolchain: **AGP 9.1.1**, **Gradle 9.3.1**, Kotlin integrado do AGP (**2.2.10**) e Compose Compiler **2.2.10**
+- Material 3 Expressive: **1.5.0-beta02**
 - Tipografia: pede *Google Sans* ao sistema (existe nos Pixels) e cai em `sans-serif` nos demais aparelhos
 - Tema claro/escuro automático, cores dinâmicas, formas arredondadas, movimento `MotionScheme.expressive()` e springs
 
 ## Como abrir e rodar
 
-1. Abra a pasta no **Android Studio** (Ladybug ou mais novo). Ele baixa o Gradle 8.11.1 e gera o `gradlew`.
-2. Rode em um aparelho (idealmente um Pixel com Android 12+).
-3. No app, ligue cada módulo e conceda as permissões listadas no cartão **Permissões**.
+1. Abra a pasta no **Android Studio** com suporte a AGP 9.1.1 e instale o Android SDK Platform 37.
+2. Para compilar localmente, use Gradle 9.3.1 e JDK 17. O workflow do GitHub Actions já prepara essas versões.
+3. Rode em um aparelho Android 12+ e conceda somente as permissões dos módulos que pretende usar.
 
-> O código foi escrito sem acesso ao Android SDK, então ainda não foi compilado. Se o Gradle reclamar de alguma versão
-> (AGP 8.9.1, Kotlin 2.1.20, Compose BOM 2025.10.00 / material3 1.4.0), ajuste em `build.gradle.kts` e `app/build.gradle.kts`.
+> O projeto usa o Kotlin integrado ao AGP 9+; por isso, o plugin `org.jetbrains.kotlin.android` não é aplicado separadamente.
+> O Material 3 Expressive está na versão beta 1.5.0-beta02 e requer compileSdk 37.
 
 ## Módulos
 

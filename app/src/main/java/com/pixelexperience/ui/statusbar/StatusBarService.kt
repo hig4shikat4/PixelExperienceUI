@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -40,11 +41,16 @@ class StatusBarService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(
-            1002,
-            ServiceController.foregroundNotification(this, R.string.fgs_status_title),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-        )
+        val notification = ServiceController.foregroundNotification(this, R.string.fgs_status_title)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                1002,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            startForeground(1002, notification)
+        }
         if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return
@@ -89,7 +95,13 @@ class StatusBarService : Service() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             title = "PixelStatusBar"
         }
-        windowManager.addView(view, params)
+        runCatching { windowManager.addView(view, params) }
+            .onFailure {
+                overlay?.destroy()
+                overlay = null
+                barView = null
+                stopSelf()
+            }
     }
 
     private fun statusBarHeightPx(): Int {

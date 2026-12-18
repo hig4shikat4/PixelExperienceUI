@@ -72,6 +72,7 @@ class DeviceStatusMonitor(context: Context) {
 
     private val btConnected = mutableSetOf<String>()
     private var started = false
+    private var telephonyRegistered = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -141,18 +142,15 @@ class DeviceStatusMonitor(context: Context) {
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
             addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
-            addAction(TelephonyManager.ACTION_SIM_CARD_STATE_CHANGED)
+            addAction("android.telephony.action.SIM_CARD_STATE_CHANGED")
         }
         ContextCompat.registerReceiver(ctx, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
 
         runCatching { cm.registerDefaultNetworkCallback(networkCallback) }
 
-        // O sinal celular exige READ_PHONE_STATE; sem ele a barra mostra só Wi-Fi.
-        if (Perm.granted(ctx, Manifest.permission.READ_PHONE_STATE)) {
-            runCatching {
-                tm.registerTelephonyCallback(ContextCompat.getMainExecutor(ctx), telephonyCallback)
-            }
-        }
+        // O sinal celular exige READ_PHONE_STATE; se a permissão for concedida depois,
+        // refresh() tenta registrar o callback sem exigir que o serviço seja reiniciado.
+        updateTelephonyRegistration()
         refresh()
     }
 
@@ -161,18 +159,40 @@ class DeviceStatusMonitor(context: Context) {
         started = false
         runCatching { ctx.unregisterReceiver(receiver) }
         runCatching { cm.unregisterNetworkCallback(networkCallback) }
-        runCatching { tm.unregisterTelephonyCallback(telephonyCallback) }
+        if (telephonyRegistered) {
+            runCatching { tm.unregisterTelephonyCallback(telephonyCallback) }
+            telephonyRegistered = false
+        }
     }
 
     /** Relê os dados "baratos" (bateria, modos, Bluetooth...). Rede e sinal vêm dos callbacks. */
+    private fun updateTelephonyRegistration() {
+        val hasPermission = Perm.granted(ctx, Manifest.permission.READ_PHONE_STATE)
+        if (hasPermission && !telephonyRegistered) {
+            telephonyRegistered = runCatching {
+                tm.registerTelephonyCallback(ContextCompat.getMainExecutor(ctx), telephonyCallback)
+                true
+            }.getOrDefault(false)
+        } else if (!hasPermission && telephonyRegistered) {
+            runCatching { tm.unregisterTelephonyCallback(telephonyCallback) }
+            telephonyRegistered = false
+        }
+    }
+
     fun refresh() {
+        updateTelephonyRegistration()
         val battery = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
         val plugged = battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
 
         val btOn = try { bt?.adapter?.isEnabled == true } catch (_: SecurityException) { false }
-        val filter = nm.currentInterruptionFilter
+        val filter = runCatching { nm.currentInterruptionFilter }
+            .getOrDefault(NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
+        val phoneInfo = if (Perm.granted(ctx, Manifest.permission.READ_PHONE_STATE)) {
+            runCatching { (tm.simState == TelephonyManager.SIM_STATE_READY) to tm.networkOperatorName.orEmpty() }
+                .getOrNull()
+        } else null
 
         _status.update {
             it.copy(
@@ -185,9 +205,9 @@ class DeviceStatusMonitor(context: Context) {
                 dnd = filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
                     filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN,
                 ringerMode = am.ringerMode,
-                hasAlarm = alarms.nextAlarmClock != null,
-                hasSim = tm.simState == TelephonyManager.SIM_STATE_READY,
-                carrier = tm.networkOperatorName.orEmpty(),
+                hasAlarm = runCatching { alarms.nextAlarmClock != null }.getOrDefault(false),
+                hasSim = phoneInfo?.first ?: false,
+                carrier = phoneInfo?.second.orEmpty(),
             )
         }
     }

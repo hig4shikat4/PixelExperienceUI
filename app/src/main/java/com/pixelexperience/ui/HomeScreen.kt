@@ -149,6 +149,11 @@ fun HomeScreen(vm: HomeViewModel) {
                         perms.phoneState,
                     ) { runtimePermission.launch(Manifest.permission.READ_PHONE_STATE) }
                     PermRow(
+                        "Dispositivos próximos (Bluetooth)",
+                        "Permite detectar se o Bluetooth está ligado",
+                        perms.bluetoothConnect,
+                    ) { runtimePermission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
+                    PermRow(
                         "Acesso a Não perturbar",
                         "Permite alternar para o modo silencioso no painel de volume",
                         perms.notificationPolicy,

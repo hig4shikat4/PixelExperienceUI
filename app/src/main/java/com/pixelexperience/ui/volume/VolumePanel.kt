@@ -59,9 +59,10 @@ data class PanelUi(
 )
 
 private val spatial = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
-private val spatialOffset = spring(
-    dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow,
-    visibilityThreshold = IntOffset.VisibilityThreshold,
+private val spatialOffset = spring<IntOffset>(
+    dampingRatio = 0.78f,
+    stiffness = Spring.StiffnessMediumLow,
+    visibilityThreshold = IntOffset(1, 1),
 )
 
 /** Painel flutuante de volume no estilo Pixel / Android 16. */

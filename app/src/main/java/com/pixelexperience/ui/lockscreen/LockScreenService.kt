@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.View
@@ -40,11 +41,16 @@ class LockScreenService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(
-            1001,
-            ServiceController.foregroundNotification(this, R.string.fgs_lock_title),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-        )
+        val notification = ServiceController.foregroundNotification(this, R.string.fgs_lock_title)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                1001,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            startForeground(1001, notification)
+        }
         if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return
@@ -64,7 +70,9 @@ class LockScreenService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSPARENT,
         )
-        runCatching { windowManager.addView(view, params) }.onSuccess { anchor = view }
+        runCatching { windowManager.addView(view, params) }
+            .onSuccess { anchor = view }
+            .onFailure { stopSelf() }
     }
 
     private fun showLockScreen() {

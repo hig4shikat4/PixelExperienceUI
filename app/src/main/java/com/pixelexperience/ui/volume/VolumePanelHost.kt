@@ -93,7 +93,12 @@ class VolumePanelHost(
             x = (8 * density).toInt()
             title = "PixelVolumePanel"
         }
-        windowManager.addView(root, params)
+        runCatching { windowManager.addView(root, params) }
+            .onFailure {
+                host.destroy()
+                overlay = null
+                view = null
+            }
     }
 
     private fun gravityFor(s: PanelSide) =
