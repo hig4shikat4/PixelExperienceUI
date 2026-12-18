@@ -68,6 +68,10 @@ class LockScreenActivity : ComponentActivity() {
                 val notifications by NotificationHub.items.collectAsState()
                 val weather by viewModel.weather.collectAsState()
                 val unit by viewModel.tempUnit.collectAsState()
+                val clockStyle by viewModel.clockStyle.collectAsState()
+                val lockTheme by viewModel.lockTheme.collectAsState()
+                val showDate by viewModel.showDate.collectAsState()
+                val showWeather by viewModel.showWeather.collectAsState()
                 val shortcuts by viewModel.shortcuts.collectAsState()
 
                 LockScreen(
@@ -75,6 +79,10 @@ class LockScreenActivity : ComponentActivity() {
                     notifications = notifications,
                     weather = weather,
                     unit = unit,
+                    clockStyle = clockStyle,
+                    lockTheme = lockTheme,
+                    showDate = showDate,
+                    showWeather = showWeather,
                     startShortcut = shortcuts.first,
                     endShortcut = shortcuts.second,
                     onUnlock = { unlock(null) },
