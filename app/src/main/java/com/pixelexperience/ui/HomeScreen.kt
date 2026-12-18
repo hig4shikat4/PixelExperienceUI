@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -185,6 +186,34 @@ fun HomeScreen(vm: HomeViewModel) {
                     ShortcutRow("Atalho direito", endApp) { picking = Slot.END }
 
                     Text("Personalizar relógio", style = MaterialTheme.typography.titleMedium)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().height(132.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                when (clockStyle) {
+                                    ClockStyle.STACKED -> {
+                                        Text("09", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+                                        Text("30", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    ClockStyle.DIGITAL -> Text("09:30", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+                                    ClockStyle.ANALOG -> {
+                                        Text("◷", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+                                        Text("Analógico", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    ClockStyle.BOLD -> {
+                                        Text("09", style = MaterialTheme.typography.displayLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = MaterialTheme.colorScheme.primary)
+                                        Text("30", style = MaterialTheme.typography.displayLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Text("Estilo", style = MaterialTheme.typography.labelLarge)
                     Choice(
                         options = listOf(
