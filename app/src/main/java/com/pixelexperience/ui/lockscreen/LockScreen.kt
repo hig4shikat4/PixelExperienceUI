@@ -1,6 +1,5 @@
 package com.pixelexperience.ui.lockscreen
 
-import android.app.WallpaperManager
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -66,7 +65,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import com.pixelexperience.ui.common.rememberNow
 import com.pixelexperience.ui.data.BarStyle
 import com.pixelexperience.ui.data.ClockStyle
@@ -103,11 +101,6 @@ fun LockScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val media by NotificationHub.media.collectAsState()
-    val wallpaperBitmap = remember(context) {
-        runCatching {
-            WallpaperManager.getInstance(context).drawable?.toBitmap()?.asImageBitmap()
-        }.getOrNull()
-    }
     val offsetY = remember { Animatable(0f) }
     val hasNotifications = notifications.isNotEmpty()
 
@@ -115,7 +108,7 @@ fun LockScreen(
         val heightPx = constraints.maxHeight.toFloat()
         val progress = (abs(offsetY.value) / (heightPx * 0.5f)).coerceIn(0f, 1f)
 
-        WallpaperBackground(wallpaperBitmap, Modifier.fillMaxSize(), lockTheme)
+        WallpaperBackground(Modifier.fillMaxSize(), lockTheme)
 
         Box(
             Modifier
@@ -248,26 +241,13 @@ fun LockScreen(
 
 @Composable
 private fun WallpaperBackground(
-    wallpaper: androidx.compose.ui.graphics.ImageBitmap?,
     modifier: Modifier = Modifier,
     theme: LockTheme,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val fallback = when (theme) {
-        LockTheme.LIGHT -> colors.surface
-        LockTheme.DYNAMIC -> colors.surface
-        LockTheme.DARK -> colors.surface
-        LockTheme.AMOLED -> Color.Black
-    }
-    Box(modifier.background(fallback)) {
-        if (wallpaper != null) {
-            Image(
-                bitmap = wallpaper,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+    // O wallpaper é renderizado pelo próprio WindowManager (FLAG_SHOW_WALLPAPER).
+    // Não tentamos ler o arquivo: Android 14+ bloqueia esse acesso para apps comuns.
+    val bottomScrim = if (theme == LockTheme.AMOLED) 0.48f else 0.34f
+    Box(modifier) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -275,7 +255,7 @@ private fun WallpaperBackground(
                     Brush.verticalGradient(
                         0f to Color.Black.copy(alpha = 0.16f),
                         0.52f to Color.Black.copy(alpha = 0.08f),
-                        1f to Color.Black.copy(alpha = 0.34f),
+                        1f to Color.Black.copy(alpha = bottomScrim),
                     )
                 )
         )
