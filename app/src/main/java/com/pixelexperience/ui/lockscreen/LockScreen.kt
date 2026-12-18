@@ -17,6 +17,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -64,6 +66,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelexperience.ui.common.rememberNow
 import com.pixelexperience.ui.data.BarStyle
+import com.pixelexperience.ui.data.ClockStyle
+import com.pixelexperience.ui.data.LockTheme
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.statusbar.DeviceStatus
 import com.pixelexperience.ui.statusbar.NotificationHub
@@ -87,6 +91,10 @@ fun LockScreen(
     notifications: List<NotificationHub.Item>,
     weather: Weather?,
     unit: TempUnit,
+    clockStyle: ClockStyle,
+    lockTheme: LockTheme,
+    showDate: Boolean,
+    showWeather: Boolean,
     startShortcut: ShortcutApp?,
     endShortcut: ShortcutApp?,
     onUnlock: () -> Unit,
@@ -101,7 +109,7 @@ fun LockScreen(
         val heightPx = constraints.maxHeight.toFloat()
         val progress = (abs(offsetY.value) / (heightPx * 0.5f)).coerceIn(0f, 1f)
 
-        AuroraBackground(Modifier.fillMaxSize())
+        AuroraBackground(Modifier.fillMaxSize(), lockTheme)
 
         // Conteúdo acompanha o dedo e desaparece suavemente.
         Box(
@@ -147,9 +155,11 @@ fun LockScreen(
                 }
 
                 Spacer(Modifier.height(36.dp))
-                StackedClock(Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                DateAndWeather(weather, unit, Modifier.fillMaxWidth())
+                PixelClock(clockStyle, Modifier.fillMaxWidth())
+                if (showDate || showWeather) {
+                    Spacer(Modifier.height(8.dp))
+                    DateAndWeather(weather, unit, showDate, showWeather, Modifier.fillMaxWidth())
+                }
                 Spacer(Modifier.height(20.dp))
                 NotificationIcons(notifications, Modifier.fillMaxWidth())
 
@@ -173,8 +183,17 @@ fun LockScreen(
 
 /** Fundo com "blobs" de cor dinâmica (Material You) que derivam lentamente. */
 @Composable
-private fun AuroraBackground(modifier: Modifier = Modifier) {
-    val c = MaterialTheme.colorScheme
+private fun AuroraBackground(modifier: Modifier = Modifier, theme: LockTheme) {
+    val base = MaterialTheme.colorScheme
+    val c = when (theme) {
+        LockTheme.DYNAMIC -> base
+        LockTheme.LIGHT -> base.copy(surface = Color(0xFFF4F0F8), surfaceContainerLow = Color(0xFFF4F0F8),
+            primaryContainer = Color(0xFFD8E4FF), tertiaryContainer = Color(0xFFEADCF8))
+        LockTheme.DARK -> base.copy(surface = Color(0xFF171923), surfaceContainerLow = Color(0xFF171923),
+            primaryContainer = Color(0xFF34445F), tertiaryContainer = Color(0xFF493B58))
+        LockTheme.AMOLED -> base.copy(surface = Color.Black, surfaceContainerLow = Color.Black,
+            primaryContainer = Color(0xFF15233A), tertiaryContainer = Color(0xFF30213B))
+    }
     val t = rememberInfiniteTransition(label = "aurora")
     val a by t.animateFloat(
         0f, 1f,
@@ -207,20 +226,38 @@ private fun AuroraBackground(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StackedClock(modifier: Modifier = Modifier) {
+private fun PixelClock(style: ClockStyle, modifier: Modifier = Modifier) {
     val now by rememberNow()
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     val hours = now.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh", Locale.getDefault()))
     val minutes = now.format(DateTimeFormatter.ofPattern("mm", Locale.getDefault()))
+    val textColor = when (style) {
+        ClockStyle.BOLD -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.primary
+    }
 
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        ClockDigits(hours)
-        ClockDigits(minutes)
+    when (style) {
+        ClockStyle.STACKED -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            ClockDigits(hours, 116.sp, 104.sp, FontWeight.Medium, textColor)
+            ClockDigits(minutes, 116.sp, 104.sp, FontWeight.Medium, textColor)
+        }
+        ClockStyle.DIGITAL -> Box(modifier, contentAlignment = Alignment.Center) {
+            Text("$hours:$minutes", color = textColor, fontSize = 76.sp,
+                fontWeight = FontWeight.Light, letterSpacing = (-3).sp, textAlign = TextAlign.Center)
+        }
+        ClockStyle.BOLD -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            ClockDigits(hours, 108.sp, 94.sp, FontWeight.ExtraBold, textColor)
+            ClockDigits(minutes, 108.sp, 94.sp, FontWeight.ExtraBold, textColor)
+        }
+        ClockStyle.ANALOG -> Box(modifier, contentAlignment = Alignment.Center) {
+            AnalogClock(textColor)
+        }
     }
 }
 
 @Composable
-private fun ClockDigits(value: String) {
+private fun ClockDigits(value: String, size: androidx.compose.ui.unit.TextUnit,
+                        lineHeight: androidx.compose.ui.unit.TextUnit, weight: FontWeight, color: Color) {
     AnimatedContent(
         targetState = value,
         transitionSpec = {
@@ -229,19 +266,46 @@ private fun ClockDigits(value: String) {
         },
         label = "clockDigits",
     ) { text ->
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 132.sp,
-            lineHeight = 112.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-        )
+        Text(text = text, color = color, fontSize = size, lineHeight = lineHeight,
+            fontWeight = weight, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-private fun DateAndWeather(weather: Weather?, unit: TempUnit, modifier: Modifier = Modifier) {
+private fun AnalogClock(color: Color) {
+    val now by rememberNow()
+    val hour = now.hour % 12
+    val minute = now.minute
+    Canvas(Modifier.size(224.dp)) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension * 0.46f
+        drawCircle(color.copy(alpha = 0.10f), radius, center)
+        drawCircle(color.copy(alpha = 0.72f), radius, center, style = Stroke(width = 2.dp.toPx()))
+        for (i in 0 until 12) {
+            val angle = Math.toRadians(i * 30.0 - 90.0)
+            val inner = radius * 0.84f
+            val outer = radius * 0.94f
+            drawLine(color.copy(alpha = 0.7f),
+                Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner),
+                Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer),
+                strokeWidth = if (i % 3 == 0) 3.dp.toPx() else 1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        val hourAngle = Math.toRadians((hour * 30.0 + minute * 0.5) - 90.0)
+        val minuteAngle = Math.toRadians(minute * 6.0 - 90.0)
+        drawLine(color, center,
+            Offset(center.x + kotlin.math.cos(hourAngle).toFloat() * radius * 0.48f,
+                center.y + kotlin.math.sin(hourAngle).toFloat() * radius * 0.48f),
+            strokeWidth = 7.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(color, center,
+            Offset(center.x + kotlin.math.cos(minuteAngle).toFloat() * radius * 0.72f,
+                center.y + kotlin.math.sin(minuteAngle).toFloat() * radius * 0.72f),
+            strokeWidth = 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawCircle(color, 5.dp.toPx(), center)
+    }
+}
+
+@Composable
+private fun DateAndWeather(weather: Weather?, unit: TempUnit, showDate: Boolean, showWeather: Boolean, modifier: Modifier = Modifier) {
     val now by rememberNow()
     val date = now.format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", Locale.getDefault()))
         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
@@ -252,8 +316,8 @@ private fun DateAndWeather(weather: Weather?, unit: TempUnit, modifier: Modifier
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(date, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        if (weather != null) {
+        if (showDate) Text(date, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (showDate && showWeather && weather != null) {
             Text("  ·  ", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(weather.glyph, fontSize = 18.sp)
             Text(
@@ -261,6 +325,9 @@ private fun DateAndWeather(weather: Weather?, unit: TempUnit, modifier: Modifier
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+        } else if (showWeather && weather != null) {
+            Text(weather.glyph, fontSize = 18.sp)
+            Text(" ${weather.temperature(unit)}$suffix", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
