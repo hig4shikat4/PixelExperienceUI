@@ -36,7 +36,9 @@ import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Wallet
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -195,6 +197,10 @@ private fun LockStatusRow(status: DeviceStatus) {
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.weight(1f))
+        if (status.wifiConnected) {
+            Icon(Icons.Rounded.Wifi, contentDescription = null, tint = fg, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.size(4.dp))
+        }
         if (status.networkType.isNotBlank()) {
             Text(status.networkType, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -316,8 +322,36 @@ private fun LockNotifications(items: List<NotificationHub.Item>) {
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        item.progress?.let { progress ->
+                            LinearProgressIndicator(
+                                progress = { progress.coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            )
+                        }
                     }
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (items.isNotEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f),
+                modifier = Modifier.align(Alignment.Start),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    items.take(4).forEach { item ->
+                        item.icon?.let {
+                            Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.size(15.dp))
+                        }
+                    }
+                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                 }
             }
         }
