@@ -1,28 +1,25 @@
 package com.pixelexperience.ui.ui.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import com.pixelexperience.ui.R
 
 /**
- * A Google Sans não é redistribuível, então não vai no APK. Nos Pixels ela já existe no sistema;
- * pedimos as famílias do dispositivo em ordem de preferência e caímos em `sans-serif` (Roboto Flex)
- * em qualquer outro aparelho.
+ * Google Sans Flex empacotada no app sob SIL Open Font License 1.1.
+ * A fonte variável fornece os pesos sem depender de fontes instaladas no aparelho.
  */
-private fun deviceFont(weight: FontWeight): List<Font> = listOf(
-    Font(DeviceFontFamilyName("google-sans-flex"), weight),
-    Font(DeviceFontFamilyName("google-sans"), weight),
-    Font(DeviceFontFamilyName("google-sans-text"), weight),
-    Font(DeviceFontFamilyName("sans-serif"), weight),
+private fun googleSansFlex(weight: FontWeight) = Font(
+    resId = R.font.google_sans_flex,
+    weight = weight,
 )
 
 val GoogleSansFamily = FontFamily(
-    deviceFont(FontWeight.Normal) +
-        deviceFont(FontWeight.Medium) +
-        deviceFont(FontWeight.SemiBold) +
-        deviceFont(FontWeight.Bold)
+    googleSansFlex(FontWeight.Normal),
+    googleSansFlex(FontWeight.Medium),
+    googleSansFlex(FontWeight.SemiBold),
+    googleSansFlex(FontWeight.Bold),
 )
 
 private val base = Typography()
