@@ -42,19 +42,22 @@ object Shortcuts {
             val pkg = stored.ifEmpty { defaultPackage(ctx, slot) } ?: return@withContext null
             runCatching {
                 val label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                val icon = pm.getApplicationIcon(pkg).toBitmap(120, 120).asImageBitmap()
+                val icon = if (stored.isEmpty()) null else pm.getApplicationIcon(pkg).toBitmap(120, 120).asImageBitmap()
                 ShortcutApp(pkg, label, icon)
             }.getOrNull()
         }
 
     private fun defaultPackage(ctx: Context, slot: Slot): String? {
-        val intent = when (slot) {
-            Slot.START -> Intent(Intent.ACTION_DIAL)
-            Slot.END -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+        return when (slot) {
+            Slot.START -> {
+                val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                ctx.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+                    ?.activityInfo?.packageName
+            }
+            Slot.END -> runCatching {
+                ctx.packageManager.getApplicationInfo("com.google.android.apps.walletnfcrel", 0).packageName
+            }.getOrNull()
         }
-        return ctx.packageManager
-            .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName
     }
 
     fun launchIntent(ctx: Context, pkg: String): Intent? =
