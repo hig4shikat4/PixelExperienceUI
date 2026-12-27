@@ -219,7 +219,7 @@ private fun ClockAndWeather(weather: Weather?, unit: TempUnit) {
     val now by rememberNow()
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     val time = now.format(DateTimeFormatter.ofPattern(if (is24) "H:mm" else "h:mm", Locale.getDefault()))
-    val date = now.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))
+    val date = now.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH))
     val suffix = if (unit == TempUnit.CELSIUS) "°C" else "°F"
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
