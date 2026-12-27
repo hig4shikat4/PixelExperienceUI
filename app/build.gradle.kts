@@ -77,23 +77,46 @@ val downloadGoogleSansFlex by tasks.registering {
     outputs.files(fontFile, licenseFile)
 
     doLast {
-        fun download(url: String, destination: java.io.File) {
+        fun download(urls: List<String>, destination: java.io.File) {
             destination.parentFile.mkdirs()
-            val connection = URL(url).openConnection().apply {
-                connectTimeout = 15_000
-                readTimeout = 30_000
+            var lastError: Exception? = null
+            for (url in urls) {
+                repeat(3) { attempt ->
+                    try {
+                        val connection = URL(url).openConnection().apply {
+                            connectTimeout = 20_000
+                            readTimeout = 60_000
+                            setRequestProperty("User-Agent", "PixelExperienceUI-build")
+                        }
+                        connection.getInputStream().use { input ->
+                            destination.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        if (destination.length() > 0L) return
+                    } catch (error: Exception) {
+                        lastError = error
+                        if (attempt < 2) Thread.sleep(2_000L * (attempt + 1))
+                    }
+                }
             }
-            connection.getInputStream().use { input ->
-                destination.outputStream().use { output -> input.copyTo(output) }
-            }
+            throw lastError ?: IllegalStateException("Unable to download $destination")
         }
 
+        val fontPath = "ofl/googlesansflex/GoogleSansFlex%5BROND%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf"
+        val licensePath = "ofl/googlesansflex/OFL.txt"
         download(
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesansflex/GoogleSansFlex%5BROND%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf",
+            listOf(
+                "https://raw.githubusercontent.com/google/fonts/main/$fontPath",
+                "https://cdn.jsdelivr.net/gh/google/fonts@main/$fontPath",
+                "https://github.com/google/fonts/raw/refs/heads/main/$fontPath"
+            ),
             fontFile.asFile
         )
         download(
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesansflex/OFL.txt",
+            listOf(
+                "https://raw.githubusercontent.com/google/fonts/main/$licensePath",
+                "https://cdn.jsdelivr.net/gh/google/fonts@main/$licensePath",
+                "https://github.com/google/fonts/raw/refs/heads/main/$licensePath"
+            ),
             licenseFile.asFile
         )
     }
