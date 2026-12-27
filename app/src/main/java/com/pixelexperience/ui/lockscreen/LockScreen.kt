@@ -248,21 +248,14 @@ private fun ClockAndWeather(weather: Weather?, unit: TempUnit) {
 }
 
 @Composable
-private fun weatherIconResource(weather: Weather): Int {
-    val dark = isSystemInDarkTheme()
-    return when (weather.code) {
-        0 -> if (!weather.isDay) {
-            if (dark) R.drawable.ic_weather_clear_night_dark else R.drawable.ic_weather_clear_night_light
-        } else {
-            if (dark) R.drawable.ic_weather_sunny_dark else R.drawable.ic_weather_sunny_light
-        }
-        1, 2 -> if (dark) R.drawable.ic_weather_partly_cloudy_dark else R.drawable.ic_weather_partly_cloudy_light
-        3, 45, 48 -> if (dark) R.drawable.ic_weather_cloudy_dark else R.drawable.ic_weather_cloudy_light
-        in 51..67, in 80..82 -> if (dark) R.drawable.ic_weather_heavy_rain_dark else R.drawable.ic_weather_heavy_rain_light
-        in 71..77, 85, 86 -> if (dark) R.drawable.ic_weather_heavy_snow_dark else R.drawable.ic_weather_heavy_snow_light
-        else -> if (dark) R.drawable.ic_weather_strong_thunderstorms_dark else R.drawable.ic_weather_strong_thunderstorms_light
-    }
+private fun weatherIconResource(weather: Weather): Int = when (weather.code) {
+    0 -> R.drawable.ic_weather_sunny
+    1, 2, 3, 45, 48 -> R.drawable.ic_weather_cloudy
+    in 51..67, in 80..82, in 95..99 -> R.drawable.ic_weather_heavy_rain
+    in 71..77, 85, 86 -> R.drawable.ic_weather_heavy_snow
+    else -> R.drawable.ic_weather_cloudy
 }
+
 @Composable
 private fun WeatherForecast(weather: Weather?, unit: TempUnit) {
     val suffix = if (unit == TempUnit.CELSIUS) "°C" else "°F"
