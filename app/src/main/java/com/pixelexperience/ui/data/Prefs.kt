@@ -12,7 +12,6 @@ import java.util.Locale
 
 private val Context.store by preferencesDataStore(name = "pixel_experience")
 
-enum class BarStyle { AUTO, DARK, LIGHT }
 enum class PanelSide { LEFT, RIGHT }
 enum class TempUnit { CELSIUS, FAHRENHEIT }
 
@@ -31,13 +30,10 @@ class Prefs private constructor(private val ctx: Context) {
 
     private object K {
         val lockEnabled = booleanPreferencesKey("lock_enabled")
-        val statusBarEnabled = booleanPreferencesKey("status_bar_enabled")
         val volumeEnabled = booleanPreferencesKey("volume_enabled")
         val shortcutStart = stringPreferencesKey("shortcut_start")
         val shortcutEnd = stringPreferencesKey("shortcut_end")
         val tempUnit = stringPreferencesKey("temp_unit")
-        val barStyle = stringPreferencesKey("bar_style")
-        val barOpaque = booleanPreferencesKey("bar_opaque")
         val panelSide = stringPreferencesKey("panel_side")
         val weatherCache = stringPreferencesKey("weather_cache")
     }
@@ -51,11 +47,9 @@ class Prefs private constructor(private val ctx: Context) {
 
     // --- Módulos ligados/desligados ---------------------------------------------------------
     val lockScreenEnabled = flow(K.lockEnabled, false)
-    val statusBarEnabled = flow(K.statusBarEnabled, false)
     val volumePanelEnabled = flow(K.volumeEnabled, true)
 
     suspend fun setLockScreenEnabled(v: Boolean) = put(K.lockEnabled, v)
-    suspend fun setStatusBarEnabled(v: Boolean) = put(K.statusBarEnabled, v)
     suspend fun setVolumePanelEnabled(v: Boolean) = put(K.volumeEnabled, v)
 
     // --- Tela de bloqueio -------------------------------------------------------------------
@@ -77,16 +71,6 @@ class Prefs private constructor(private val ctx: Context) {
 
     val weatherCache = flow(K.weatherCache, "")
     suspend fun setWeatherCache(json: String) = put(K.weatherCache, json)
-
-    // --- Barra de status --------------------------------------------------------------------
-    val barStyle: Flow<BarStyle> = flow(K.barStyle, BarStyle.AUTO.name)
-        .map { runCatching { BarStyle.valueOf(it) }.getOrDefault(BarStyle.AUTO) }
-
-    /** true = barra opaca (cobre a barra do sistema); false = transparente sobre o app. */
-    val barOpaque = flow(K.barOpaque, true)
-
-    suspend fun setBarStyle(v: BarStyle) = put(K.barStyle, v.name)
-    suspend fun setBarOpaque(v: Boolean) = put(K.barOpaque, v)
 
     // --- Painel de volume -------------------------------------------------------------------
     val panelSide: Flow<PanelSide> = flow(K.panelSide, PanelSide.RIGHT.name)
