@@ -12,7 +12,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import com.pixelexperience.ui.data.PanelSide
 import com.pixelexperience.ui.ui.theme.PixelTheme
 import kotlinx.coroutines.flow.StateFlow
@@ -182,9 +182,9 @@ private fun ExpandedPanel(
     onDone: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val panelHeight = maxHeight * 0.68f
-        Surface(
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val panelHeight = screenHeight * 0.66f
+    Surface(
             modifier = Modifier.fillMaxWidth().heightIn(max = panelHeight)
                 .animateContentSize(spring(dampingRatio = 0.82f, stiffness = 420f)),
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
@@ -236,7 +236,6 @@ private fun ExpandedPanel(
                 }
             }
         }
-    }
 }
 
 private fun ringerIcon(mode: Int): ImageVector = when (mode) {
