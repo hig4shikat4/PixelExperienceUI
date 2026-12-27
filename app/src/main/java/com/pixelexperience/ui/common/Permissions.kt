@@ -19,6 +19,8 @@ data class PermState(
     val notificationListener: Boolean = false,
     val notificationPolicy: Boolean = false,
     val location: Boolean = false,
+    val phoneState: Boolean = false,
+    val bluetoothConnect: Boolean = false,
     val postNotifications: Boolean = false,
 )
 
@@ -32,6 +34,8 @@ object Perm {
         notificationPolicy = ctx.getSystemService(NotificationManager::class.java)
             .isNotificationPolicyAccessGranted,
         location = granted(ctx, Manifest.permission.ACCESS_COARSE_LOCATION),
+        phoneState = granted(ctx, Manifest.permission.READ_PHONE_STATE),
+        bluetoothConnect = granted(ctx, Manifest.permission.BLUETOOTH_CONNECT),
         postNotifications = granted(ctx, Manifest.permission.POST_NOTIFICATIONS),
     )
 
