@@ -67,7 +67,7 @@ import com.pixelexperience.ui.common.rememberNow
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.statusbar.DeviceStatus
 import com.pixelexperience.ui.statusbar.NotificationHub
-import com.pixelexperience.ui.statusbar.SignalBars
+import com.pixelexperience.ui.lockscreen.SignalBars
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
