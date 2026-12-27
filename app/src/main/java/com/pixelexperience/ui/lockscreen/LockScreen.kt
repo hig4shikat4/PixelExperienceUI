@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -56,10 +57,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixelexperience.ui.R
 import com.pixelexperience.ui.common.rememberNow
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.statusbar.DeviceStatus
@@ -226,7 +229,13 @@ private fun ClockAndWeather(weather: Weather?, unit: TempUnit) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(date, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(weather?.glyph ?: "·", fontSize = 15.sp)
+                if (weather != null) {
+                    Image(
+                        painter = painterResource(weatherIconResource(weather)),
+                        contentDescription = weather.label,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
                 Text(
                     weather?.let { " ${it.temperature(unit)}$suffix" } ?: " --",
                     color = Color.White,
@@ -238,6 +247,22 @@ private fun ClockAndWeather(weather: Weather?, unit: TempUnit) {
     }
 }
 
+@Composable
+private fun weatherIconResource(weather: Weather): Int {
+    val dark = isSystemInDarkTheme()
+    return when (weather.code) {
+        0 -> if (!weather.isDay) {
+            if (dark) R.drawable.ic_weather_clear_night_dark else R.drawable.ic_weather_clear_night_light
+        } else {
+            if (dark) R.drawable.ic_weather_sunny_dark else R.drawable.ic_weather_sunny_light
+        }
+        1, 2 -> if (dark) R.drawable.ic_weather_partly_cloudy_dark else R.drawable.ic_weather_partly_cloudy_light
+        3, 45, 48 -> if (dark) R.drawable.ic_weather_cloudy_dark else R.drawable.ic_weather_cloudy_light
+        in 51..67, in 80..82 -> if (dark) R.drawable.ic_weather_heavy_rain_dark else R.drawable.ic_weather_heavy_rain_light
+        in 71..77, 85, 86 -> if (dark) R.drawable.ic_weather_heavy_snow_dark else R.drawable.ic_weather_heavy_snow_light
+        else -> if (dark) R.drawable.ic_weather_strong_thunderstorms_dark else R.drawable.ic_weather_strong_thunderstorms_light
+    }
+}
 @Composable
 private fun WeatherForecast(weather: Weather?, unit: TempUnit) {
     val suffix = if (unit == TempUnit.CELSIUS) "°C" else "°F"
