@@ -1,6 +1,5 @@
 package com.pixelexperience.ui.lockscreen
 
-import android.app.WallpaperManager
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -12,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -52,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -61,7 +58,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import com.pixelexperience.ui.common.rememberNow
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.statusbar.DeviceStatus
@@ -85,24 +81,8 @@ fun LockScreen(
 ) {
     val scope = rememberCoroutineScope()
     val offsetY = remember { Animatable(0f) }
-    val context = LocalContext.current
-    val wallpaper = remember(context) {
-        runCatching {
-            WallpaperManager.getInstance(context).drawable?.toBitmap(1080, 2400)?.asImageBitmap()
-        }.getOrNull()
-    }
-
     Box(Modifier.fillMaxSize()) {
-        if (wallpaper != null) {
-            Image(
-                bitmap = wallpaper,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-        }
+        // Fundo transparente: o FLAG_SHOW_WALLPAPER da Activity deixa o wallpaper real visível.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
