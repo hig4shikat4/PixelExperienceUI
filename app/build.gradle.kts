@@ -1,3 +1,5 @@
+import java.net.URL
+
 
 plugins {
     id("com.android.application")
@@ -77,7 +79,7 @@ val downloadGoogleSansFlex by tasks.registering {
     doLast {
         fun download(url: String, destination: java.io.File) {
             destination.parentFile.mkdirs()
-            val connection = java.net.URI(url).toURL().openConnection().apply {
+            val connection = URL(url).openConnection().apply {
                 connectTimeout = 15_000
                 readTimeout = 30_000
             }
