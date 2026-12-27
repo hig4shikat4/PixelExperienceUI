@@ -12,7 +12,6 @@ import com.pixelexperience.ui.MainActivity
 import com.pixelexperience.ui.R
 import com.pixelexperience.ui.data.Prefs
 import com.pixelexperience.ui.lockscreen.LockScreenService
-import com.pixelexperience.ui.statusbar.StatusBarService
 import kotlinx.coroutines.flow.first
 
 /** Liga/desliga os serviços em primeiro plano e restaura o estado salvo. */
@@ -21,7 +20,6 @@ object ServiceController {
     private const val CHANNEL = "pixel_services"
 
     fun setLockScreen(ctx: Context, on: Boolean) = toggle(ctx, LockScreenService::class.java, on)
-    fun setStatusBar(ctx: Context, on: Boolean) = toggle(ctx, StatusBarService::class.java, on)
 
     private fun toggle(ctx: Context, cls: Class<*>, on: Boolean) {
         val intent = Intent(ctx, cls)
@@ -33,7 +31,6 @@ object ServiceController {
         val prefs = Prefs.get(ctx)
         val overlay = Settings.canDrawOverlays(ctx)
         if (overlay && prefs.lockScreenEnabled.first()) setLockScreen(ctx, true)
-        if (overlay && prefs.statusBarEnabled.first()) setStatusBar(ctx, true)
     }
 
     fun foregroundNotification(ctx: Context, title: Int): Notification {
