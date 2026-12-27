@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
@@ -61,7 +60,6 @@ import androidx.compose.foundation.clickable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.pixelexperience.ui.common.Perm
-import com.pixelexperience.ui.data.BarStyle
 import com.pixelexperience.ui.data.PanelSide
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.lockscreen.LockScreenActivity
@@ -76,13 +74,10 @@ fun HomeScreen(vm: HomeViewModel) {
     val ctx = LocalContext.current
     val perms by vm.perms.collectAsState()
     val lockEnabled by vm.lockEnabled.collectAsState()
-    val statusEnabled by vm.statusBarEnabled.collectAsState()
     val volumeEnabled by vm.volumeEnabled.collectAsState()
     val startPkg by vm.shortcutStart.collectAsState()
     val endPkg by vm.shortcutEnd.collectAsState()
     val unit by vm.tempUnit.collectAsState()
-    val barStyle by vm.barStyle.collectAsState()
-    val barOpaque by vm.barOpaque.collectAsState()
     val side by vm.panelSide.collectAsState()
 
     var picking by remember { mutableStateOf<Slot?>(null) }
@@ -125,7 +120,7 @@ fun HomeScreen(vm: HomeViewModel) {
                 SectionCard(title = "Permissões", subtitle = "Cada módulo só pede o que realmente usa.") {
                     PermRow(
                         "Exibir sobre outros apps",
-                        "Barra de status e abertura automática da tela de bloqueio",
+                        "Abertura automática da tela de bloqueio",
                         perms.overlay,
                     ) { ctx.startActivity(Perm.overlayIntent(ctx)) }
                     PermRow(
@@ -143,16 +138,6 @@ fun HomeScreen(vm: HomeViewModel) {
                         "Clima na tela de bloqueio",
                         perms.location,
                     ) { runtimePermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
-                    PermRow(
-                        "Estado do telefone",
-                        "Intensidade do sinal e tipo de rede (5G/4G)",
-                        perms.phoneState,
-                    ) { runtimePermission.launch(Manifest.permission.READ_PHONE_STATE) }
-                    PermRow(
-                        "Dispositivos próximos (Bluetooth)",
-                        "Permite detectar se o Bluetooth está ligado",
-                        perms.bluetoothConnect,
-                    ) { runtimePermission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
                     PermRow(
                         "Acesso a Não perturbar",
                         "Permite alternar para o modo silencioso no painel de volume",
@@ -187,30 +172,6 @@ fun HomeScreen(vm: HomeViewModel) {
                         onClick = { ctx.startActivity(Intent(ctx, LockScreenActivity::class.java)) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Visualizar tela de bloqueio") }
-                }
-            }
-
-            // ---------------------------------------------------------------- Status Bar
-            item {
-                ModuleCard(
-                    icon = Icons.Rounded.SignalCellularAlt,
-                    title = "Pixel Status Bar",
-                    subtitle = "Rede, sinal, Wi-Fi, modos e bateria em pílula",
-                    checked = statusEnabled,
-                    onCheckedChange = { on -> if (on && !perms.overlay) needOverlay() else vm.setStatusBarEnabled(on) },
-                ) {
-                    Text("Aparência", style = MaterialTheme.typography.labelLarge)
-                    Choice(
-                        options = listOf(BarStyle.AUTO to "Automático", BarStyle.DARK to "Escura", BarStyle.LIGHT to "Clara"),
-                        selected = barStyle,
-                        onSelect = vm::setBarStyle,
-                    )
-                    ListItem(
-                        headlineContent = { Text("Cobrir a barra do sistema") },
-                        supportingContent = { Text("Fundo opaco por cima da barra original") },
-                        trailingContent = { Switch(checked = barOpaque, onCheckedChange = vm::setBarOpaque) },
-                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    )
                 }
             }
 
@@ -386,7 +347,6 @@ private fun LimitsCard() {
             }
             val c = MaterialTheme.colorScheme.onTertiaryContainer
             Text("• Tela de bloqueio: o keyguard do sistema não pode ser substituído. A tela Pixel aparece por cima e, ao deslizar, o sistema pede PIN/biometria de verdade.", color = c, style = MaterialTheme.typography.bodyMedium)
-            Text("• Barra de status: apps não podem alterar a barra real; este módulo desenha uma janela sobreposta no topo.", color = c, style = MaterialTheme.typography.bodyMedium)
             Text("• Volume: as teclas só são interceptadas com um serviço de acessibilidade. Apps que usam o volume como botão (câmera, jogos) também terão a tecla capturada enquanto o módulo estiver ligado.", color = c, style = MaterialTheme.typography.bodyMedium)
         }
     }
