@@ -1,14 +1,10 @@
 package com.pixelexperience.ui.lockscreen
 
+import android.app.WallpaperManager
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -22,7 +18,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,8 +29,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.BatteryFull
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,39 +48,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import com.pixelexperience.ui.common.rememberNow
-import com.pixelexperience.ui.data.BarStyle
 import com.pixelexperience.ui.data.TempUnit
 import com.pixelexperience.ui.statusbar.DeviceStatus
 import com.pixelexperience.ui.statusbar.NotificationHub
-import com.pixelexperience.ui.statusbar.PixelStatusBar
+import com.pixelexperience.ui.statusbar.SignalBars
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-/**
- * Tela de bloqueio no estilo Android 16 / Pixel:
- *  - relógio empilhado grande com troca animada de dígitos;
- *  - data + clima;
- *  - ícones das notificações (sem conteúdo);
- *  - atalhos inferiores personalizáveis;
- *  - arrastar para cima desbloqueia (o sistema pede PIN/biometria de verdade).
- */
 @Composable
 fun LockScreen(
     status: DeviceStatus,
@@ -92,28 +81,43 @@ fun LockScreen(
     onUnlock: () -> Unit,
     onShortcut: (ShortcutApp) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val offsetY = remember { Animatable(0f) }
+    val context = LocalContext.current
+    val wallpaper = remember(context) {
+        runCatching {
+            WallpaperManager.getInstance(context).drawable?.toBitmap(1080, 2400)?.asImageBitmap()
+        }.getOrNull()
+    }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val heightPx = constraints.maxHeight.toFloat()
-        val progress = (abs(offsetY.value) / (heightPx * 0.5f)).coerceIn(0f, 1f)
-
-        AuroraBackground(Modifier.fillMaxSize())
-
-        // Conteúdo acompanha o dedo e desaparece suavemente.
+    Box(Modifier.fillMaxSize()) {
+        if (wallpaper != null) {
+            Image(
+                bitmap = wallpaper,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
+        }
         Box(
-            Modifier
-                .fillMaxSize()
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.22f),
+                    0.48f to Color.Black.copy(alpha = 0.04f),
+                    1f to Color.Black.copy(alpha = 0.20f),
+                )
+            )
+        )
+
+        Box(
+            Modifier.fillMaxSize()
                 .graphicsLayer {
                     translationY = offsetY.value * 0.55f
-                    alpha = 1f - progress * 0.9f
-                    val s = 1f - progress * 0.04f
-                    scaleX = s; scaleY = s
+                    alpha = 1f - (abs(offsetY.value) / (size.height * 0.5f)).coerceIn(0f, 1f) * 0.88f
                 }
-                .pointerInput(heightPx) {
+                .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onVerticalDrag = { change, dy ->
                             change.consume()
@@ -121,12 +125,12 @@ fun LockScreen(
                         },
                         onDragEnd = {
                             scope.launch {
-                                if (offsetY.value < -heightPx * 0.22f) {
-                                    offsetY.animateTo(-heightPx * 0.5f, spring(stiffness = Spring.StiffnessMedium))
+                                if (offsetY.value < -size.height * 0.18f) {
+                                    offsetY.animateTo(-size.height * 0.45f, spring(stiffness = Spring.StiffnessMedium))
                                     onUnlock()
                                     offsetY.snapTo(0f)
                                 } else {
-                                    offsetY.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow))
+                                    offsetY.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow))
                                 }
                             }
                         },
@@ -134,152 +138,186 @@ fun LockScreen(
                     )
                 }
         ) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                // Barra de status transparente (a mesma da Pixel Status Bar)
-                Box(Modifier.fillMaxWidth().height(28.dp)) {
-                    PixelStatusBar(
-                        status = status,
-                        notifications = emptyList(),
-                        style = BarStyle.AUTO,
-                        opaque = false,
-                        is24h = DateFormat.is24HourFormat(context),
-                    )
-                }
-
-                Spacer(Modifier.height(36.dp))
-                StackedClock(Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                DateAndWeather(weather, unit, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(20.dp))
-                NotificationIcons(notifications, Modifier.fillMaxWidth())
+            Column(
+                Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                    .padding(horizontal = 22.dp),
+            ) {
+                LockStatusRow(status)
+                Spacer(Modifier.height(42.dp))
+                ClockAndWeather(weather, unit)
+                Spacer(Modifier.height(22.dp))
+                WeatherForecast(weather, unit)
+                Spacer(Modifier.height(30.dp))
+                LockNotifications(notifications)
 
                 Spacer(Modifier.weight(1f))
 
-                // Atalhos + dica de deslizar
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                Surface(
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                        .size(76.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onUnlock),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    tonalElevation = 2.dp,
                 ) {
-                    ShortcutButton(startShortcut, onShortcut)
-                    SwipeHint(onUnlock)
-                    ShortcutButton(endShortcut, onShortcut)
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Lock, contentDescription = "Desbloquear", modifier = Modifier.size(27.dp))
+                    }
                 }
-                Spacer(Modifier.height(20.dp))
+
+                Spacer(Modifier.height(74.dp))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ShortcutButton(startShortcut, false, onShortcut)
+                    ShortcutButton(endShortcut, true, onShortcut)
+                }
+                Spacer(Modifier.height(12.dp))
             }
         }
     }
 }
 
-/** Fundo com "blobs" de cor dinâmica (Material You) que derivam lentamente. */
 @Composable
-private fun AuroraBackground(modifier: Modifier = Modifier) {
-    val c = MaterialTheme.colorScheme
-    val t = rememberInfiniteTransition(label = "aurora")
-    val a by t.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse), label = "a",
-    )
-    val b by t.animateFloat(
-        1f, 0f,
-        infiniteRepeatable(tween(19_000, easing = LinearEasing), RepeatMode.Reverse), label = "b",
-    )
-    Box(
-        modifier
-            .background(Brush.verticalGradient(listOf(c.surfaceContainerLow, c.surface)))
-            .drawBehind {
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(c.primaryContainer.copy(alpha = 0.85f), Color.Transparent),
-                        center = Offset(size.width * (0.2f + 0.5f * a), size.height * (0.15f + 0.2f * b)),
-                        radius = size.width * 0.95f,
-                    )
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(c.tertiaryContainer.copy(alpha = 0.75f), Color.Transparent),
-                        center = Offset(size.width * (0.9f - 0.5f * b), size.height * (0.75f - 0.2f * a)),
-                        radius = size.width * 1.05f,
-                    )
-                )
-            }
-    )
+private fun LockStatusRow(status: DeviceStatus) {
+    val fg = Color.White
+    Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = status.carrier.ifBlank { " " },
+            color = fg,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.weight(1f))
+        if (status.networkType.isNotBlank()) {
+            Text(status.networkType, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (status.hasSim) {
+            Spacer(Modifier.size(4.dp))
+            SignalBars(status.cellLevel, fg, Modifier.size(width = 14.dp, height = 12.dp))
+        }
+        Spacer(Modifier.size(7.dp))
+        Icon(Icons.Rounded.BatteryFull, contentDescription = null, tint = fg, modifier = Modifier.size(15.dp))
+        Text(" ${status.batteryPercent}%", color = fg, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    }
 }
 
 @Composable
-private fun StackedClock(modifier: Modifier = Modifier) {
+private fun ClockAndWeather(weather: Weather?, unit: TempUnit) {
     val now by rememberNow()
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
-    val hours = now.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh", Locale.getDefault()))
-    val minutes = now.format(DateTimeFormatter.ofPattern("mm", Locale.getDefault()))
-
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        ClockDigits(hours)
-        ClockDigits(minutes)
-    }
-}
-
-@Composable
-private fun ClockDigits(value: String) {
-    AnimatedContent(
-        targetState = value,
-        transitionSpec = {
-            (slideInVertically(spring(dampingRatio = 0.7f, stiffness = 300f)) { it / 2 } + fadeIn()) togetherWith
-                (slideOutVertically { -it / 2 } + fadeOut(tween(150)))
-        },
-        label = "clockDigits",
-    ) { text ->
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 132.sp,
-            lineHeight = 112.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun DateAndWeather(weather: Weather?, unit: TempUnit, modifier: Modifier = Modifier) {
-    val now by rememberNow()
-    val date = now.format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", Locale.getDefault()))
-        .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    val time = now.format(DateTimeFormatter.ofPattern(if (is24) "H:mm" else "h:mm", Locale.getDefault()))
+    val date = now.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))
     val suffix = if (unit == TempUnit.CELSIUS) "°C" else "°F"
 
-    Row(
-        modifier,
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(date, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        if (weather != null) {
-            Text("  ·  ", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(weather.glyph, fontSize = 18.sp)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        AnimatedContent(
+            targetState = time,
+            transitionSpec = {
+                (slideInVertically(spring(dampingRatio = 0.72f)) { it / 3 } + fadeIn()) togetherWith
+                    (slideOutVertically { -it / 3 } + fadeOut(tween(120)))
+            },
+            label = "lockClock",
+        ) { value ->
             Text(
-                " ${weather.temperature(unit)}$suffix",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                value,
+                color = Color.White,
+                fontSize = 66.sp,
+                lineHeight = 72.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = (-2).sp,
             )
+        }
+        Spacer(Modifier.size(16.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(date, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(weather?.glyph ?: "·", fontSize = 15.sp)
+                Text(
+                    weather?.let { " ${it.temperature(unit)}$suffix" } ?: " --",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun NotificationIcons(items: List<NotificationHub.Item>, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-        items.forEach { item ->
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                val bmp = item.icon
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSecondaryContainer),
-                        modifier = Modifier.padding(7.dp).size(18.dp),
-                    )
-                } else {
-                    Spacer(Modifier.size(32.dp))
+private fun WeatherForecast(weather: Weather?, unit: TempUnit) {
+    val suffix = if (unit == TempUnit.CELSIUS) "°C" else "°F"
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            weather?.let { "Hoje ${it.high(unit)}$suffix / ${it.low(unit)}$suffix · ${it.label}" }
+                ?: "Clima indisponível",
+            color = Color.White.copy(alpha = 0.94f),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Text("Previsão diária", color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun LockNotifications(items: List<NotificationHub.Item>) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        items.take(3).forEach { item ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(25.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.91f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 1.dp,
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    val icon = item.icon
+                    if (icon != null) {
+                        Image(
+                            bitmap = icon.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                    } else {
+                        Surface(Modifier.size(28.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {}
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            item.appName,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            item.title.ifBlank { "Notificação" },
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (item.text.isNotBlank()) {
+                            Text(
+                                item.text,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -287,47 +325,24 @@ private fun NotificationIcons(items: List<NotificationHub.Item>, modifier: Modif
 }
 
 @Composable
-private fun ShortcutButton(app: ShortcutApp?, onClick: (ShortcutApp) -> Unit) {
+private fun ShortcutButton(app: ShortcutApp?, wallet: Boolean, onClick: (ShortcutApp) -> Unit) {
     Surface(
+        modifier = Modifier.size(52.dp).clip(CircleShape)
+            .clickable(enabled = app != null) { app?.let(onClick) },
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier = Modifier
-            .size(60.dp)
-            .clip(CircleShape)
-            .clickable(enabled = app != null, role = Role.Button, onClickLabel = app?.label) { app?.let(onClick) },
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            app?.icon?.let {
-                Image(it, contentDescription = app?.label, modifier = Modifier.size(34.dp))
+            if (app?.icon != null) {
+                Image(app.icon, contentDescription = app.label, modifier = Modifier.size(25.dp))
+            } else {
+                Icon(
+                    if (wallet) Icons.Rounded.Wallet else Icons.Rounded.ArrowUpward,
+                    contentDescription = if (wallet) "Carteira" else "Atalho",
+                    modifier = Modifier.size(23.dp),
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun SwipeHint(onUnlock: () -> Unit) {
-    val t = rememberInfiniteTransition(label = "hint")
-    val bounce by t.animateFloat(
-        0f, -6f,
-        infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "bounce",
-    )
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
-            .clickable(onClickLabel = "Desbloquear", onClick = onUnlock)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Icon(
-            Icons.Rounded.KeyboardArrowUp,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.graphicsLayer { translationY = bounce },
-        )
-        Text(
-            "Deslize para cima",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
