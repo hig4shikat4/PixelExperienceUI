@@ -1,21 +1,28 @@
 package com.pixelexperience.ui.statusbar
 
+import android.app.Notification
 import android.graphics.Bitmap
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Ponte entre o NotificationListenerService e as UIs (barra de status / tela de bloqueio). */
+/** Dados mínimos necessários para desenhar os cartões da tela de bloqueio. */
 object NotificationHub {
-    data class Item(val pkg: String, val icon: Bitmap?)
+    data class Item(
+        val pkg: String,
+        val icon: Bitmap?,
+        val appName: String,
+        val title: String,
+        val text: String,
+    )
 
     val items = MutableStateFlow<List<Item>>(emptyList())
 }
 
 /**
- * Lê apenas o ÍCONE PEQUENO das notificações ativas (o mesmo que a barra de status do sistema
- * mostra). Título, texto e conteúdo nunca são acessados nem armazenados.
+ * Lê notificações ativas para exibição local. Notificações SECRET são omitidas;
+ * notificações PRIVATE só mostram o conteúdo público, se o app tiver fornecido um.
  */
 class PixelNotificationListener : NotificationListenerService() {
 
@@ -30,14 +37,33 @@ class PixelNotificationListener : NotificationListenerService() {
     private fun rebuild() {
         val active = try { activeNotifications } catch (_: Exception) { null } ?: return
         NotificationHub.items.value = active
-            .filter { !it.isOngoing }
+            .filter { !it.isOngoing && it.notification.visibility != Notification.VISIBILITY_SECRET }
             .distinctBy { it.packageName }
-            .take(6)
-            .map { sbn ->
-                val bitmap = runCatching {
-                    sbn.notification.smallIcon?.loadDrawable(this)?.toBitmap(48, 48)
+            .take(3)
+            .mapNotNull { sbn ->
+                runCatching {
+                    val notification = sbn.notification
+                    val isPublic = notification.visibility == Notification.VISIBILITY_PUBLIC
+                    val shown = if (isPublic) notification else notification.publicVersion
+                    val extras = shown?.extras
+                    val appName = runCatching {
+                        packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString()
+                    }.getOrDefault(sbn.packageName)
+                    val icon = runCatching {
+                        notification.smallIcon?.loadDrawable(this)?.toBitmap(64, 64)
+                    }.getOrNull()
+                    val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                    val text = (extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)
+                        ?: extras?.getCharSequence(Notification.EXTRA_TEXT)
+                        ?: extras?.getCharSequence(Notification.EXTRA_SUB_TEXT))?.toString().orEmpty()
+                    NotificationHub.Item(
+                        pkg = sbn.packageName,
+                        icon = icon,
+                        appName = appName,
+                        title = if (shown != null) title else appName,
+                        text = if (shown != null) text else "Conteúdo oculto",
+                    )
                 }.getOrNull()
-                NotificationHub.Item(sbn.packageName, bitmap)
             }
     }
 }
