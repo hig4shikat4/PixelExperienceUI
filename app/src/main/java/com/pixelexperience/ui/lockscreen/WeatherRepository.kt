@@ -18,11 +18,28 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.resume
 
-data class Weather(val tempC: Double, val code: Int, val isDay: Boolean, val fetchedAt: Long) {
+data class Weather(
+    val tempC: Double,
+    val code: Int,
+    val isDay: Boolean,
+    val fetchedAt: Long,
+    val highC: Double = tempC,
+    val lowC: Double = tempC,
+) {
 
     fun temperature(unit: com.pixelexperience.ui.data.TempUnit): Int = when (unit) {
         com.pixelexperience.ui.data.TempUnit.CELSIUS -> Math.round(tempC).toInt()
         com.pixelexperience.ui.data.TempUnit.FAHRENHEIT -> Math.round(tempC * 9 / 5 + 32).toInt()
+    }
+
+    fun high(unit: com.pixelexperience.ui.data.TempUnit): Int = when (unit) {
+        com.pixelexperience.ui.data.TempUnit.CELSIUS -> Math.round(highC).toInt()
+        com.pixelexperience.ui.data.TempUnit.FAHRENHEIT -> Math.round(highC * 9 / 5 + 32).toInt()
+    }
+
+    fun low(unit: com.pixelexperience.ui.data.TempUnit): Int = when (unit) {
+        com.pixelexperience.ui.data.TempUnit.CELSIUS -> Math.round(lowC).toInt()
+        com.pixelexperience.ui.data.TempUnit.FAHRENHEIT -> Math.round(lowC * 9 / 5 + 32).toInt()
     }
 
     /** Emoji do código WMO (sem depender de fontes/ícones extras). */
@@ -77,7 +94,7 @@ class WeatherRepository(context: Context) {
     private fun fetch(lat: Double, lon: Double): Weather {
         val url = URL(
             "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                "&current=temperature_2m,weather_code,is_day&timezone=auto"
+                "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
         )
         val conn = url.openConnection() as HttpURLConnection
         conn.connectTimeout = 8_000
@@ -85,11 +102,14 @@ class WeatherRepository(context: Context) {
         try {
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val current = JSONObject(body).getJSONObject("current")
+            val daily = JSONObject(body).getJSONObject("daily")
             return Weather(
                 tempC = current.getDouble("temperature_2m"),
                 code = current.getInt("weather_code"),
                 isDay = current.getInt("is_day") == 1,
                 fetchedAt = System.currentTimeMillis(),
+                highC = daily.getJSONArray("temperature_2m_max").getDouble(0),
+                lowC = daily.getJSONArray("temperature_2m_min").getDouble(0),
             )
         } finally {
             conn.disconnect()
@@ -132,12 +152,16 @@ class WeatherRepository(context: Context) {
         val raw = prefs.weatherCache.first()
         if (raw.isEmpty()) return null
         val o = JSONObject(raw)
-        Weather(o.getDouble("t"), o.getInt("c"), o.getBoolean("d"), o.getLong("at"))
+        Weather(
+            o.getDouble("t"), o.getInt("c"), o.getBoolean("d"), o.getLong("at"),
+            o.optDouble("hi", o.getDouble("t")), o.optDouble("lo", o.getDouble("t"))
+        )
     }.getOrNull()
 
     private suspend fun writeCache(w: Weather, lat: Double, lon: Double) {
         val o = JSONObject()
             .put("t", w.tempC).put("c", w.code).put("d", w.isDay).put("at", w.fetchedAt)
+            .put("hi", w.highC).put("lo", w.lowC)
             .put("lat", lat).put("lon", lon)
         prefs.setWeatherCache(o.toString())
     }
