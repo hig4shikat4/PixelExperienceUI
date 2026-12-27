@@ -128,7 +128,7 @@ private fun CollapsedPill(
     val level = levels[active] ?: return
     Surface(
         shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.82f),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 3.dp,
         shadowElevation = 8.dp,
@@ -188,7 +188,7 @@ private fun ExpandedPanel(
             modifier = Modifier.fillMaxWidth().heightIn(max = panelHeight)
                 .animateContentSize(spring(dampingRatio = 0.82f, stiffness = 420f)),
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.84f),
+            color = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 4.dp,
             shadowElevation = 16.dp,
