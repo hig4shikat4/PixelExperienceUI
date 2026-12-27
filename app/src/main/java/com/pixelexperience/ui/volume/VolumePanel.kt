@@ -8,19 +8,22 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Call
@@ -58,14 +61,14 @@ data class PanelUi(
     val active: VolumeStream = VolumeStream.MEDIA,
 )
 
-private val spatial = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+private val spatial = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
 private val spatialOffset = spring<IntOffset>(
-    dampingRatio = 0.78f,
+    dampingRatio = 0.82f,
     stiffness = Spring.StiffnessMediumLow,
     visibilityThreshold = IntOffset(1, 1),
 )
 
-/** Painel flutuante de volume no estilo Pixel / Android 16. */
+/** Volume flutuante com pílula lateral e gaveta inferior estilo Pixel. */
 @Composable
 fun VolumePanelRoot(
     ui: StateFlow<PanelUi>,
@@ -79,33 +82,34 @@ fun VolumePanelRoot(
     val state by ui.collectAsState()
     val levels by controller.levels.collectAsState()
     val ringer by controller.ringerMode.collectAsState()
-    val fromRight = side == PanelSide.RIGHT
 
     PixelTheme {
         AnimatedVisibility(
             visible = state.visible,
-            enter = fadeIn(spatial) + scaleIn(spatial, initialScale = 0.85f) +
-                slideInHorizontally(spatialOffset) { if (fromRight) it / 2 else -it / 2 },
-            exit = fadeOut() + scaleOut(targetScale = 0.9f) +
-                slideOutHorizontally { if (fromRight) it / 2 else -it / 2 },
+            enter = fadeIn(spatial),
+            exit = fadeOut(),
         ) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 12.dp,
-                modifier = Modifier.animateContentSize(spring(dampingRatio = 0.8f, stiffness = 400f)),
-            ) {
-                AnimatedContent(
-                    targetState = state.expanded,
-                    transitionSpec = { (fadeIn(spatial) + scaleIn(spatial, initialScale = 0.92f)) togetherWith fadeOut() },
-                    label = "panelMode",
-                ) { expanded ->
-                    if (expanded) {
-                        ExpandedPanel(levels, ringer, controller, onInteraction, onDone, onOpenSettings)
+            AnimatedContent(
+                targetState = state.expanded,
+                transitionSpec = {
+                    if (targetState) {
+                        (fadeIn(spatial) + slideInVertically(spatialOffset) { it / 2 }) togetherWith
+                            (fadeOut() + slideOutVertically { it / 3 })
                     } else {
-                        CollapsedPill(state.active, levels, ringer, controller, onInteraction, onExpand)
+                        (fadeIn(spatial) + slideInVertically { it / 3 }) togetherWith
+                            (fadeOut() + slideOutVertically(spatialOffset) { it / 2 })
                     }
+                },
+                label = "volumePanelMode",
+            ) { expanded ->
+                if (expanded) {
+                    ExpandedPanel(
+                        levels, ringer, controller, onInteraction, onDone, onOpenSettings,
+                    )
+                } else {
+                    CollapsedPill(
+                        state.active, levels, ringer, controller, onInteraction, onExpand,
+                    )
                 }
             }
         }
@@ -122,41 +126,49 @@ private fun CollapsedPill(
     onExpand: () -> Unit,
 ) {
     val level = levels[active] ?: return
-    Column(
-        modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp).width(64.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Surface(
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.82f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
     ) {
-        FilledIconButton(
-            onClick = { controller.cycleRinger(); onInteraction() },
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
-            modifier = Modifier.size(48.dp),
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp).width(64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(ringerIcon(ringer), contentDescription = "Modo do toque")
-        }
+            FilledIconButton(
+                onClick = { controller.cycleRinger(); onInteraction() },
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(ringerIcon(ringer), contentDescription = "Modo do toque")
+            }
 
-        VolumeSlider(
-            fraction = level.fraction,
-            steps = level.steps,
-            icon = streamIcon(active, level, ringer),
-            vertical = true,
-            onFractionChange = { controller.setFraction(active, it) },
-            onInteraction = onInteraction,
-            modifier = Modifier.width(56.dp).height(190.dp),
-        )
+            VolumeSlider(
+                fraction = level.fraction,
+                steps = level.steps,
+                icon = streamIcon(active, level, ringer),
+                vertical = true,
+                onFractionChange = { controller.setFraction(active, it) },
+                onInteraction = onInteraction,
+                modifier = Modifier.width(56.dp).height(190.dp),
+            )
 
-        FilledIconButton(
-            onClick = onExpand,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(Icons.Rounded.MoreHoriz, contentDescription = "Mais controles de volume")
+            FilledIconButton(
+                onClick = onExpand,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(Icons.Rounded.MoreHoriz, contentDescription = "Mais controles de volume")
+            }
         }
     }
 }
@@ -170,38 +182,59 @@ private fun ExpandedPanel(
     onDone: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.padding(20.dp).width(300.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text("Som e vibração", style = MaterialTheme.typography.titleMedium)
-
-        VolumeStream.entries.forEach { stream ->
-            val level = levels[stream] ?: return@forEach
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    stream.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                VolumeSlider(
-                    fraction = level.fraction,
-                    steps = level.steps,
-                    icon = streamIcon(stream, level, ringer),
-                    vertical = false,
-                    onFractionChange = { controller.setFraction(stream, it) },
-                    onInteraction = onInteraction,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val panelHeight = maxHeight * 0.68f
+        Surface(
+            modifier = Modifier.fillMaxWidth().heightIn(max = panelHeight)
+                .animateContentSize(spring(dampingRatio = 0.82f, stiffness = 420f)),
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.84f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 4.dp,
+            shadowElevation = 16.dp,
         ) {
-            OutlinedButton(onClick = onOpenSettings) { Text("Configurações") }
-            FilledTonalButton(onClick = onDone) { Text("Concluído") }
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
+                ) {}
+
+                Text("Som e vibração", style = MaterialTheme.typography.headlineSmall)
+
+                VolumeStream.entries.forEach { stream ->
+                    val level = levels[stream] ?: return@forEach
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(
+                            stream.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        VolumeSlider(
+                            fraction = level.fraction,
+                            steps = level.steps,
+                            icon = streamIcon(stream, level, ringer),
+                            vertical = false,
+                            onFractionChange = { controller.setFraction(stream, it) },
+                            onInteraction = onInteraction,
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    OutlinedButton(onClick = onOpenSettings) { Text("Configurações") }
+                    FilledTonalButton(onClick = onDone) { Text("Concluído") }
+                }
+            }
         }
     }
 }
