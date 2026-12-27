@@ -9,11 +9,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Status bar: sinal da operadora e Bluetooth -->
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-
-    <!-- Janelas flutuantes (barra de status personalizada e tela de bloqueio em segundo plano) -->
+    <!-- Janelas flutuantes para a tela de bloqueio em segundo plano -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Serviços em primeiro plano -->
@@ -79,15 +75,6 @@
                 android:value="Exibe uma tela de bloqueio personalizada sobre o keyguard quando a tela liga." />
         </service>
 
-        <service
-            android:name=".statusbar.StatusBarService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Mantém uma janela sobreposta com a barra de status personalizada." />
-        </service>
-
         <!-- Lê apenas os ícones das notificações ativas (nunca o conteúdo) -->
         <service
             android:name=".statusbar.PixelNotificationListener"
@@ -112,6 +99,17 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+
+        <receiver
+            android:name=".widget.PhotoWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/photo_widget_info" />
+        </receiver>
 
         <receiver
             android:name=".BootReceiver"
