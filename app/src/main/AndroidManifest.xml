@@ -27,6 +27,7 @@
 
     <!-- Lista de apps com ícone de launcher (atalhos da tela de bloqueio) -->
     <queries>
+        <package android:name="com.google.android.apps.walletnfcrel" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
