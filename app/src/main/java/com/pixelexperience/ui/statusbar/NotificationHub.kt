@@ -15,6 +15,7 @@ object NotificationHub {
         val appName: String,
         val title: String,
         val text: String,
+        val progress: Float? = null,
     )
 
     val items = MutableStateFlow<List<Item>>(emptyList())
@@ -56,12 +57,15 @@ class PixelNotificationListener : NotificationListenerService() {
                     val text = (extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)
                         ?: extras?.getCharSequence(Notification.EXTRA_TEXT)
                         ?: extras?.getCharSequence(Notification.EXTRA_SUB_TEXT))?.toString().orEmpty()
+                    val progressMax = extras?.getInt(Notification.EXTRA_PROGRESS_MAX, 0) ?: 0
+                    val progressValue = extras?.getInt(Notification.EXTRA_PROGRESS, 0) ?: 0
                     NotificationHub.Item(
                         pkg = sbn.packageName,
                         icon = icon,
                         appName = appName,
                         title = if (shown != null) title else appName,
                         text = if (shown != null) text else "Conteúdo oculto",
+                        progress = if (shown != null && progressMax > 0) progressValue.toFloat() / progressMax else null,
                     )
                 }.getOrNull()
             }
